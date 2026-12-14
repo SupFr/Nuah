@@ -142,9 +142,11 @@ void fatal_signal_handler(int signal_number, siginfo_t* info,
         static_cast<unsigned long long>(context->uc_mcontext.gregs[REG_RAX]),
         static_cast<unsigned long long>(context->uc_mcontext.gregs[REG_RCX]),
         xmm0_bits, xmm1_bits, xmm2_bits, xmm3_bits);
-    if (register_length > 0)
-      ssize_t _ = ::write(STDERR_FILENO, registers, sizeof(registers)); (void)_;
-                    static_cast<std::size_t>(register_length));
+            if (register_length > 0) {
+                const auto written = ::write(STDERR_FILENO, registers, sizeof(registers));
+                (void)written;
+            }
+            (void)register_length;
     record_address(
         static_cast<uintptr_t>(context->uc_mcontext.gregs[REG_RIP]));
   }
