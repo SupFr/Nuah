@@ -28,6 +28,9 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
+          sudo apt-get install -y software-properties-common
+          sudo add-apt-repository universe -y
+          sudo apt-get update
           sudo apt-get install -y \
             cmake ninja-build g++ ccache pkg-config zip \
             libgtk-4-dev libadwaita-1-dev libwebkitgtk-6.0-dev \
