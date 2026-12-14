@@ -46,10 +46,10 @@ endif()
 # using different flags.
 # add_library(nuah_rtld_audit SHARED Investigation/nuah_rtld_audit.c)
 # set_target_properties(nuah_rtld_audit PROPERTIES
- # OUTPUT_NAME nuah_rtld_audit
-#  LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+#   OUTPUT_NAME nuah_rtld_audit
+#   LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 # target_compile_options(nuah_rtld_audit PRIVATE
-#  -Wall -Wextra -Wpedantic -Werror -fno-stack-protector)
+#   -Wall -Wextra -Wpedantic -Werror -fno-stack-protector)
 
 include(CTest)
 find_package(ZLIB REQUIRED)
@@ -299,6 +299,12 @@ set_target_properties(nuah_android_platform PROPERTIES OUTPUT_NAME android LIBRA
 target_compile_options(nuah_android_platform PRIVATE -Wall -Wextra -Wpedantic -Werror -U_FORTIFY_SOURCE -D_FORTIFY_SOURCE=0)
 target_compile_definitions(nuah_android_platform PRIVATE _LARGEFILE64_SOURCE)
 target_include_directories(nuah_android_platform PRIVATE nuah/include)
+if(NUAH_SDL3_ROOT)
+  target_include_directories(nuah_android_platform PRIVATE
+    "${NUAH_SDL3_ROOT}/usr/include")
+  target_link_directories(nuah_android_platform PRIVATE
+    "${NUAH_SDL3_ROOT}/usr/lib/x86_64-linux-gnu")
+endif()
 target_link_libraries(nuah_android_platform PRIVATE
   nuah_host_bridge nuah_android_registry PkgConfig::NUAH_ARCHIVE
   PkgConfig::NUAH_PLATFORM dl)
