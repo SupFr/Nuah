@@ -108,7 +108,7 @@ void fatal_signal_handler(int signal_number, siginfo_t* info,
             static_cast<greg_t>(pc + 2);  // skip `div ecx`
         static constexpr char message[] =
             "nuah: recovered Roblox NaN render divisor (diagnostic)\n";
-        (void)::write(STDERR_FILENO, message, sizeof(message) - 1);
+        ssize_t _ = ::write(STDERR_FILENO, message, sizeof(message) - 1); (void)_;
         return;
       }
     }
