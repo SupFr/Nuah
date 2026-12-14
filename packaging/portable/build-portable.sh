@@ -35,7 +35,7 @@ elif [[ -d "$REPO_ROOT/dist/atl-bionic" ]]; then
 fi
 
 # Ensure libdl_bio.so.0 is available in art lib dir for libopenjdkjvm
-cp -af "$OUT_DIR/lib/atl-bionic/libdl_bio.so.0" "$OUT_DIR/lib/art/libdl_bio.so.0"
+cp -af "$OUT_DIR/lib/atl-bionic/libdl_bio.so.0" "$OUT_DIR/lib/art/libdl_bio.so.0" || true
 
 cp -a "$REPO_ROOT/dist/hybris/lib/." "$OUT_DIR/lib/hybris/"
 cp -a "$REPO_ROOT/dist/android/." "$OUT_DIR/lib/android/"
