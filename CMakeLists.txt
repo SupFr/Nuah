@@ -44,12 +44,12 @@ endif()
 # Dependency-free loader-boundary diagnostics.  This is built beside Nuah so
 # the binary under test can be audited without a second compiler invocation
 # using different flags.
-add_library(nuah_rtld_audit SHARED Investigation/nuah_rtld_audit.c)
-set_target_properties(nuah_rtld_audit PROPERTIES
-  OUTPUT_NAME nuah_rtld_audit
-  LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
-target_compile_options(nuah_rtld_audit PRIVATE
-  -Wall -Wextra -Wpedantic -Werror -fno-stack-protector)
+# add_library(nuah_rtld_audit SHARED Investigation/nuah_rtld_audit.c)
+# set_target_properties(nuah_rtld_audit PROPERTIES
+ # OUTPUT_NAME nuah_rtld_audit
+#  LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
+# target_compile_options(nuah_rtld_audit PRIVATE
+#  -Wall -Wextra -Wpedantic -Werror -fno-stack-protector)
 
 include(CTest)
 find_package(ZLIB REQUIRED)
