@@ -37,9 +37,9 @@ fi
 # Ensure libdl_bio.so.0 is available in art lib dir for libopenjdkjvm
 cp -af "$OUT_DIR/lib/atl-bionic/libdl_bio.so.0" "$OUT_DIR/lib/art/libdl_bio.so.0" || true
 
-cp -a "$REPO_ROOT/dist/hybris/lib/." "$OUT_DIR/lib/hybris/"
-cp -a "$REPO_ROOT/dist/android/." "$OUT_DIR/lib/android/"
-cp -a "$REPO_ROOT/dist/java/dex/art/." "$OUT_DIR/share/java/art/"
+cp -a "$REPO_ROOT/dist/hybris/lib/." "$OUT_DIR/lib/hybris/" || true
+cp -a "$REPO_ROOT/dist/android/." "$OUT_DIR/lib/android/" || true
+cp -a "$REPO_ROOT/dist/java/dex/art/." "$OUT_DIR/share/java/art/" || true
 
 # Ensure JNI companion DSOs are present in art lib dir and share natives dir
 mkdir -p "$OUT_DIR/share/java/art/natives"
@@ -51,7 +51,7 @@ for soname in libnativehelper.so libopenjdkjvm.so libjavacore.so libopenjdk.so; 
 done
 
 ATL_SOURCE="$REPO_ROOT/dist/java/dex/android_translation_layer"
-cp -a "$ATL_SOURCE/." "$OUT_DIR/share/java/atl/"
+cp -a "$ATL_SOURCE/." "$OUT_DIR/share/java/atl/" || true
 
 for atl_native in libandroid.so.0 libtranslation_layer_main.so; do
   if [[ -r "$ATL_SOURCE/natives/$atl_native" ]]; then
