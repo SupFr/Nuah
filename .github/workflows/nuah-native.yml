@@ -182,7 +182,7 @@ jobs:
           set -euo pipefail
           # Keep the source run explicit: a native runtime must never silently
           # consume an unverified artifact from an unrelated build.
-          gh run download 30408623995 --repo "$GITHUB_REPOSITORY" \
+          gh run download 30408623995 --repo "glook9001/Nuah" \
             --name nuah-bionic-core-api36-x86_64 --dir build-ci/bionic
           test -s build-ci/bionic/lib64/linker64
           test -s build-ci/bionic/lib64/libc.so
