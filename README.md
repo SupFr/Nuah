@@ -36,3 +36,4 @@ ssh user@<remote-ip> "cd ~/sober && \
 ```
 
 For complete architectural details, manual configuration flags, and performance diagnostic options, see [nuah/README.md](file:///home/pepe/Documents/sober/nuah/README.md).
+<!-- trigger -->
