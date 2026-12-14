@@ -146,6 +146,7 @@ jobs:
             "$GITHUB_WORKSPACE/hybris-probe/libnuah-hybris-probe.so"
           probe="$GITHUB_WORKSPACE/hybris-probe/libnuah-hybris-host-dependency-probe.so"
           set +e
+          HYBRIS_LD_LIBRARY_PATH="$GITHUB_WORKSPACE/hybris-probe/providers" \
           LD_LIBRARY_PATH="$GITHUB_WORKSPACE/hybris-prefix/lib" \
             hybris-probe/hybris_loader_probe "$probe"
           probe_status=$?
@@ -153,6 +154,7 @@ jobs:
           if [ "$probe_status" -ne 0 ]; then
             echo "::error::host-hook dependency probe exited with $probe_status"
             gdb --batch \
+              -ex "set env HYBRIS_LD_LIBRARY_PATH $GITHUB_WORKSPACE/hybris-probe/providers" \
               -ex "set env LD_LIBRARY_PATH $GITHUB_WORKSPACE/hybris-prefix/lib" \
               -ex run \
               -ex 'thread apply all bt full' \
@@ -180,14 +182,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          # Keep the source run explicit: a native runtime must never silently
-          # consume an unverified artifact from an unrelated build.
-          gh run download 30408623995 --repo "glook9001/Nuah" \
+          RUN_ID=$(gh run list --repo "$GITHUB_REPOSITORY" \
+            --workflow "Extract API-36 bionic core" \
+            --status success --limit 1 \
+            --json databaseId --jq '.[0].databaseId')
+          test -n "$RUN_ID"
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
             --name nuah-bionic-core-api36-x86_64 --dir build-ci/bionic
           test -s build-ci/bionic/lib64/linker64
           test -s build-ci/bionic/lib64/libc.so
-          # upload-artifact restores the contents of bionic-core directly,
-          # while the manifest intentionally records its source-root prefix.
           (cd build-ci/bionic && sed 's# bionic-core/# #' SHA256SUMS | sha256sum --check)
 
       - name: Build the Android-side bionic loader helper
@@ -199,10 +202,6 @@ jobs:
             -o "$RUNNER_TEMP/android-ndk.zip"
           unzip -q "$RUNNER_TEMP/android-ndk.zip" -d "$RUNNER_TEMP"
           mv "$RUNNER_TEMP/android-ndk-r29" "$ndk_root"
-          # r29's newest packaged NDK CRT is API 35.  This helper has no
-          # Android API surface beyond dlopen and runs under the API-36
-          # linker/libc bundled below; its minimum API does not downgrade the
-          # runtime bionic ABI used for Roblox.
           "$ndk_root/toolchains/llvm/prebuilt/linux-x86_64/bin/x86_64-linux-android35-clang" \
             -std=c17 -O2 -Wall -Wextra -Werror \
             nuah/helper/bionic_loader_main.c nuah/helper/jni_facade.c -ldl \
@@ -253,9 +252,6 @@ jobs:
             -o Acquire::https::Timeout=30
             -o Dpkg::Use-Pty=0
           )
-          # A runner-side mirror stall must fail this step promptly.  It is
-          # preferable to retry a fresh job than to leave the entire Nuah
-          # build blocked until the workflow-level timeout.
           timeout 5m sudo apt-get "${apt_options[@]}" update
           timeout 10m sudo apt-get "${apt_options[@]}" install -y \
             --no-install-recommends "${missing[@]}"
@@ -309,9 +305,6 @@ jobs:
       - name: Run native ABI tests
         run: |
           ctest --test-dir build-ci --output-on-failure
-          # __stack_chk_fail is the normal host stack-protector ABI.  Reject
-          # only Android's fortified libc entry points, which cannot be
-          # satisfied by the host-loaded provider modules.
           if readelf --dyn-syms --wide build-ci/android/*.so | \
               awk '$7 == "UND" { print $8 }' | \
               grep -E '(__memcpy_chk|__memmove_chk|__memset_chk|__strcpy_chk|__strncpy_chk|__strcat_chk|__strncat_chk|__strlen_chk|__sprintf_chk|__snprintf_chk|__vsprintf_chk|__vsnprintf_chk|__fprintf_chk|__printf_chk|__vfprintf_chk)'; then
