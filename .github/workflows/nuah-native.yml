@@ -256,6 +256,16 @@ jobs:
           timeout 10m sudo apt-get "${apt_options[@]}" install -y \
             --no-install-recommends "${missing[@]}"
 
+      - name: Build ATL dl_bio linker
+        run: |
+          set -euo pipefail
+          sed -i "s/, version : '>=1.8.0'//" third_party/bionic_translation/meson.build
+          sudo apt-get install -y meson libbsd-dev
+          meson setup build-atl-bio third_party/bionic_translation
+          meson compile -C build-atl-bio dl_bio
+          mkdir -p build-ci/atl-bionic
+          cp -a build-atl-bio/linker/libdl_bio.so* build-ci/atl-bionic/
+
       - name: Restore C/C++ compiler cache
         uses: actions/cache@v4
         with:
@@ -330,4 +340,5 @@ jobs:
             build-ci/hybris/lib/libhybris-common.so*
             build-ci/hybris/lib/libhybris/linker/*.so
             build-ci/bionic
+            build-ci/atl-bionic/*
           if-no-files-found: error
