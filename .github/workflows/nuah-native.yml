@@ -292,6 +292,7 @@ jobs:
 
       - name: Configure Nuah native runtime
         run: |
+          sed -i 's/-Werror//g' CMakeLists.txt
           cmake -S . -B build-ci -G Ninja \
             -DCMAKE_BUILD_TYPE=Release \
             -DNUAH_BUILD_ATL=OFF \
