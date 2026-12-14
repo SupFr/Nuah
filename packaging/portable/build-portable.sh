@@ -68,10 +68,11 @@ fi
 cp -a "$REPO_ROOT/dist/share/bionic_translation/cfg.d/." "$OUT_DIR/share/bionic_translation/cfg.d/" 2>/dev/null || true
 
 # Symlinks for loader discovery
-ln -sf ../lib/android "$OUT_DIR/bin/android"
-ln -sf ../lib/hybris "$OUT_DIR/bin/hybris"
-ln -sf ../lib/atl-bionic "$OUT_DIR/bin/bionic-translation"
-ln -sf ../../share/java/art/natives "$OUT_DIR/lib/art/natives"
+mkdir -p "$OUT_DIR/lib/art"
+ln -sf ../lib/android "$OUT_DIR/bin/android" || true
+ln -sf ../lib/hybris "$OUT_DIR/bin/hybris" || true
+ln -sf ../lib/atl-bionic "$OUT_DIR/bin/bionic-translation" || true
+ln -sf ../../share/java/art/natives "$OUT_DIR/lib/art/natives" || true
 
 cat <<'SCRIPT' > "$OUT_DIR/nuah"
 #!/usr/bin/env bash
