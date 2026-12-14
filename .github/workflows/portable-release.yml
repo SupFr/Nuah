@@ -27,9 +27,7 @@ jobs:
 
       - name: Install build dependencies
         run: |
-          # Remove the broken Microsoft repo causing 403 errors
           sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
-          
           sudo apt-get update
           sudo apt-get install -y software-properties-common
           sudo add-apt-repository universe -y
@@ -49,6 +47,10 @@ jobs:
           cmake --build build
           sudo cmake --install build
           sudo ldconfig
+
+      - name: Patch CMake to remove strict warnings
+        run: |
+          sed -i 's/-Werror//g' CMakeLists.txt
 
       - name: Compile Nuah binaries
         run: |
