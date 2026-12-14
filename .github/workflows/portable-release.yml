@@ -32,11 +32,20 @@ jobs:
           sudo add-apt-repository universe -y
           sudo apt-get update
           sudo apt-get install -y \
-            cmake ninja-build g++ ccache pkg-config zip \
+            cmake ninja-build g++ ccache pkg-config zip git \
             libgtk-4-dev libadwaita-1-dev libwebkitgtk-6.0-dev \
-            libvulkan-dev libsdl3-dev libarchive-dev libseccomp-dev \
+            libvulkan-dev libarchive-dev libseccomp-dev libffi-dev \
             libglib2.0-dev libssl-dev libpng-dev libjpeg-dev \
             libelf-dev libunwind-dev libicu-dev
+
+      - name: Build and Install SDL3
+        run: |
+          git clone https://github.com/libsdl-org/SDL.git -b release-3.2.0 --depth 1
+          cd SDL
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+          cmake --build build
+          sudo cmake --install build
+          sudo ldconfig
 
       - name: Compile Nuah binaries
         run: |
