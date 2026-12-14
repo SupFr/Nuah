@@ -28,8 +28,6 @@ jobs:
             -o "$RUNNER_TEMP/commandline-tools.zip"
           unzip -q "$RUNNER_TEMP/commandline-tools.zip" -d "$tools_root"
           sdkmanager="$tools_root/cmdline-tools/bin/sdkmanager"
-          # sdkmanager exits as soon as it has consumed the licenses, which
-          # gives `yes` SIGPIPE under `pipefail`; that is a successful accept.
           set +o pipefail
           yes | "$sdkmanager" --sdk_root="$tools_root/sdk" --licenses >/dev/null
           set -o pipefail
@@ -57,8 +55,6 @@ jobs:
           test -s "$image"
           work="$RUNNER_TEMP/bionic-core"
           mkdir -p "$work/image" "$work/apex" bionic-core/lib64
-          # Google currently publishes this image as raw ext4; accept sparse
-          # images too so the pinned source format can change safely.
           if file "$image" | grep -qi 'android sparse'; then
             simg2img "$image" "$work/system.raw.img"
           else
@@ -84,9 +80,6 @@ jobs:
           runtime_partition=
           runtime_apex_path=
           while IFS= read -r candidate; do
-            # /apex is the path after Android has mounted the APEX.  The
-            # unpacked system partition stores the same package under
-            # /system/apex instead.
             for apex_path in /apex/com.android.runtime.apex /system/apex/com.android.runtime.apex; do
               probe=$(debugfs -R "stat $apex_path" "$candidate" 2>&1 || true)
               if grep -q 'Inode:' <<<"$probe"; then
@@ -98,24 +91,13 @@ jobs:
           done < <(find "$work/logical" -maxdepth 1 -type f -name '*.img' | sort)
           if [ -z "$runtime_partition" ]; then
             echo 'error: no logical image contains the runtime APEX at /apex or /system/apex' >&2
-            echo 'logical images and relevant directories:' >&2
-            while IFS= read -r candidate; do
-              echo "--- $(basename "$candidate") ---" >&2
-              for path in / /apex /system /system/apex /lib64 /lib64/bionic /system/lib64 /system/lib64/bionic; do
-                echo "[$path]" >&2
-                debugfs -R "ls -l $path" "$candidate" 2>&1 >&2 || true
-              done
-            done < <(find "$work/logical" -maxdepth 1 -type f -name '*.img' | sort)
             exit 1
           fi
           echo "runtime APEX found in $(basename "$runtime_partition"):$runtime_apex_path"
-          # Do not preserve Android UID/GID metadata: GitHub's hosted runner
-          # is intentionally not allowed to chown arbitrary Android IDs.
           debugfs -R "dump $runtime_apex_path $work/runtime.apex" \
             "$runtime_partition"
           if ! test -s "$work/runtime.apex"; then
             echo 'error: logical system image has no com.android.runtime APEX' >&2
-            debugfs -R 'ls -l /apex' "$runtime_partition" >&2 || true
             exit 1
           fi
           if ! unzip -q "$work/runtime.apex" -d "$work/apex"; then
@@ -126,16 +108,12 @@ jobs:
             if ! debugfs -R "dump /lib64/bionic/$library $work/$library" \
                 "$work/apex/apex_payload.img" || ! test -s "$work/$library"; then
               echo "error: runtime APEX is missing or could not extract /lib64/bionic/$library" >&2
-              debugfs -R 'ls -l /lib64/bionic' "$work/apex/apex_payload.img" >&2 || true
               exit 1
             fi
           done
-          # The dynamic linker is executable code, not a bionic shared
-          # library; modern runtime APEXes keep it in bin/.
           if ! debugfs -R "dump /bin/linker64 $work/linker64" \
               "$work/apex/apex_payload.img" || ! test -s "$work/linker64"; then
             echo 'error: runtime APEX is missing or could not extract /bin/linker64' >&2
-            debugfs -R 'ls -l /bin' "$work/apex/apex_payload.img" >&2 || true
             exit 1
           fi
           install -m 0644 "$work/libc.so" bionic-core/lib64/libc.so
@@ -145,6 +123,32 @@ jobs:
           sha256sum bionic-core/lib64/* | sort > bionic-core/SHA256SUMS
           printf 'api=36\nabi=x86_64\nsource=system-images;android-36;google_apis;x86_64\n' \
             > bionic-core/METADATA
+
+          # --- Extract ART runtime from com.android.art.apex ---
+          art_apex_path=/system/apex/com.android.art.apex
+          art_partition=
+          while IFS= read -r candidate; do
+            probe=$(debugfs -R "stat $art_apex_path" "$candidate" 2>&1 || true)
+            if grep -q 'Inode:' <<<"$probe"; then
+              art_partition="$candidate"
+              break
+            fi
+          done < <(find "$work/logical" -maxdepth 1 -type f -name '*.img' | sort)
+          if [ -n "$art_partition" ]; then
+            debugfs -R "dump $art_apex_path $work/art.apex" "$art_partition"
+            if test -s "$work/art.apex"; then
+              unzip -q "$work/art.apex" -d "$work/art-apex"
+              mkdir -p bionic-core/art bionic-core/java/dex/art
+              for lib in libart.so libandroidfw.so libbase.so; do
+                debugfs -R "dump /lib64/$lib $work/$lib" "$work/art-apex/apex_payload.img" 2>/dev/null && \
+                  install -m 0644 "$work/$lib" "bionic-core/art/$lib" || true
+              done
+              for jar in core-oj-hostdex.jar okhttp-hostdex.jar; do
+                debugfs -R "dump /$jar $work/$jar" "$work/art-apex/apex_payload.img" 2>/dev/null && \
+                  install -m 0644 "$work/$jar" "bionic-core/java/dex/art/$jar" || true
+              done
+            fi
+          fi
 
       - name: Publish bionic core only
         uses: actions/upload-artifact@v4
